@@ -884,11 +884,14 @@ void LayerSnapshotBuilder::updateSnapshot(LayerSnapshot& snapshot, const Args& a
     if (forceUpdate || snapshot.clientChanges & layer_state_t::ePostProcessChanged) {
         snapshot.postProcessShader = requested.postProcessShader;
         snapshot.postProcessUniforms = requested.postProcessUniforms;
+        snapshot.postProcessTarget = requested.postProcessTarget;
         if (args.shaderRegistry && snapshot.postProcessShader) {
             snapshot.postProcessEffect = args.shaderRegistry->getShader(snapshot.postProcessShader);
         } else {
             snapshot.postProcessEffect = nullptr;
         }
+        snapshot.isTextureSamplingBehind = snapshot.postProcessEffect &&
+                snapshot.postProcessTarget == layer_state_t::SampleTarget::Behind;
     }
 
     if (forceUpdate ||
@@ -1114,7 +1117,8 @@ void LayerSnapshotBuilder::updateSnapshot(LayerSnapshot& snapshot, const Args& a
             snapshot.stretchEffect.hasEffect() || snapshot.edgeExtensionEffect.hasEffect() ||
             snapshot.borderSettings.strokeWidth > 0 ||
             !snapshot.boxShadowSettings.boxShadows.empty() ||
-            snapshot.renderCommandBuffer != nullptr || hasSmpte2094_50;
+            snapshot.renderCommandBuffer != nullptr || snapshot.postProcessEffect != nullptr ||
+            hasSmpte2094_50;
 
     snapshot.contentOpaque = snapshot.isContentOpaque();
     snapshot.isOpaque = snapshot.contentOpaque &&

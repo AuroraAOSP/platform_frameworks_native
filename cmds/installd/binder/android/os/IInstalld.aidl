@@ -222,4 +222,16 @@ interface IInstalld {
     const int FLAG_FORCE = 0x2000;
 
     const int FLAG_CLEAR_APP_DATA_KEEP_ART_PROFILES = 0x20000;
+    void tarAppData(@nullable @utf8InCpp String uuid, in @utf8InCpp String packageName,
+            int userId, int storageFlags, in ParcelFileDescriptor outFd, boolean excludeCache);
+    void untarAppDataExternal(@nullable @utf8InCpp String uuid, in @utf8InCpp String packageName,
+            int userId, in ParcelFileDescriptor inFd);
+    void untarAppData(@nullable @utf8InCpp String uuid, in @utf8InCpp String packageName,
+            int userId, int storageFlags, int appId, @utf8InCpp String seInfo,
+            in ParcelFileDescriptor inFd);
+    void publishBackupArchive(int userId, @utf8InCpp String archiveId,
+            in ParcelFileDescriptor inFd);
+    ParcelFileDescriptor openBackupArchive(int userId, @utf8InCpp String archiveId);
+    void deleteBackupArchive(int userId, @utf8InCpp String archiveId);
+    @utf8InCpp String[] listBackupArchives(int userId);
 }

@@ -572,17 +572,6 @@ void LayerSnapshot::merge(const RequestedLayerState& requested, bool forceUpdate
 
     if (forceUpdate ||
         requested.what &
-                (layer_state_t::eBufferChanged | layer_state_t::eDataspaceChanged |
-                 layer_state_t::eApiChanged | layer_state_t::eShadowRadiusChanged |
-                 layer_state_t::eBlurRegionsChanged | layer_state_t::eStretchChanged |
-                 layer_state_t::eEdgeExtensionChanged | layer_state_t::eBorderSettingsChanged)) {
-        forceClientComposition = shadowSettings.length > 0 || stretchEffect.hasEffect() ||
-                edgeExtensionEffect.hasEffect() || borderSettings.strokeWidth > 0 ||
-                !boxShadowSettings.boxShadows.empty() || hasSmpte2094_50;
-    }
-
-    if (forceUpdate ||
-        requested.what &
                 (layer_state_t::eColorChanged | layer_state_t::eShadowRadiusChanged |
                  layer_state_t::eBlurRegionsChanged | layer_state_t::eBackgroundBlurRadiusChanged |
                  layer_state_t::eCornerRadiusChanged | layer_state_t::eAlphaChanged |
@@ -618,9 +607,6 @@ void LayerSnapshot::merge(const RequestedLayerState& requested, bool forceUpdate
         postProcessTarget = requested.postProcessTarget;
         if (shaderRegistry && postProcessShader) {
             postProcessEffect = shaderRegistry->getShader(postProcessShader);
-            if (postProcessEffect) {
-                forceClientComposition = true;
-            }
         } else {
             postProcessEffect = nullptr;
         }
@@ -628,9 +614,10 @@ void LayerSnapshot::merge(const RequestedLayerState& requested, bool forceUpdate
                 postProcessEffect && postProcessTarget == layer_state_t::SampleTarget::Behind;
     }
 
-    if (renderCommandBuffer != nullptr) {
-        forceClientComposition = true;
-    }
+    forceClientComposition = shadowSettings.length > 0 || stretchEffect.hasEffect() ||
+            edgeExtensionEffect.hasEffect() || borderSettings.strokeWidth > 0 ||
+            !boxShadowSettings.boxShadows.empty() || hasSmpte2094_50 ||
+            postProcessEffect != nullptr || renderCommandBuffer != nullptr;
 }
 
 char LayerSnapshot::classifyCompositionForDebug(

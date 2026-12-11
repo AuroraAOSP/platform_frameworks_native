@@ -64,6 +64,11 @@ public:
                                 const float blurAlpha, const SkRect& blurRect,
                                 sk_sp<SkImage> blurredImage, sk_sp<SkImage> input);
 
+    sk_sp<SkShader> createBlurShader(SkCanvas* canvas, const uint32_t blurRadius,
+                                     const float zoomScale, const SkRect& blurRect,
+                                     sk_sp<SkImage> blurredImage, sk_sp<SkImage> input,
+                                     bool crossFade = true);
+
     float getMaxCrossFadeRadius() const;
 
     virtual void preallocateBuffers(SkiaGpuContext* context, ui::Size size) {}

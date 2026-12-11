@@ -77,23 +77,17 @@ float BlurFilter::getMaxCrossFadeRadius() const {
     return mMaxCrossFadeRadius;
 }
 
-void BlurFilter::drawBlurRegion(SkCanvas* canvas, const SkRRect& effectRegion,
-                                const uint32_t blurRadius, const float zoomScale,
-                                const float blurAlpha,
-                                const SkRect& blurRect, sk_sp<SkImage> blurredImage,
-                                sk_sp<SkImage> input) {
-    SFTRACE_CALL();
-
-    SkPaint paint;
-    paint.setAlphaf(blurAlpha);
-
+sk_sp<SkShader> BlurFilter::createBlurShader(SkCanvas* canvas, const uint32_t blurRadius,
+                                             const float zoomScale, const SkRect& blurRect,
+                                             sk_sp<SkImage> blurredImage, sk_sp<SkImage> input,
+                                             bool crossFade) {
     auto blurMatrix = getShaderTransform(canvas, blurRect, kInverseInputScale, zoomScale);
 
     SkSamplingOptions linearSampling(SkFilterMode::kLinear, SkMipmapMode::kNone);
     const auto blurShader = blurredImage->makeShader(SkTileMode::kMirror, SkTileMode::kMirror,
                                                      linearSampling, &blurMatrix);
 
-    if (blurRadius < mMaxCrossFadeRadius) {
+    if (crossFade && blurRadius < mMaxCrossFadeRadius) {
         LOG_THREAD_STATE_AND_CRASH_IF(!input);
 
         // For sampling Skia's API expects the inverse of what logically seems appropriate. In this
@@ -117,10 +111,22 @@ void BlurFilter::drawBlurRegion(SkCanvas* canvas, const SkRRect& effectRegion,
 
         blurBuilder.uniform("mixFactor") = blurRadius / mMaxCrossFadeRadius;
 
-        paint.setShader(blurBuilder.makeShader());
-    } else {
-        paint.setShader(blurShader);
+        return blurBuilder.makeShader();
     }
+    return blurShader;
+}
+
+void BlurFilter::drawBlurRegion(SkCanvas* canvas, const SkRRect& effectRegion,
+                                const uint32_t blurRadius, const float zoomScale,
+                                const float blurAlpha,
+                                const SkRect& blurRect, sk_sp<SkImage> blurredImage,
+                                sk_sp<SkImage> input) {
+    SFTRACE_CALL();
+
+    SkPaint paint;
+    paint.setAlphaf(blurAlpha);
+    paint.setShader(createBlurShader(canvas, blurRadius, zoomScale, blurRect,
+                                     std::move(blurredImage), std::move(input)));
 
     if (effectRegion.isRect()) {
         if (blurAlpha == 1.0f) {

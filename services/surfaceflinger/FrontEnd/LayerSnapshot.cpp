@@ -610,14 +610,24 @@ void LayerSnapshot::merge(const RequestedLayerState& requested, bool forceUpdate
         } else {
             postProcessEffect = nullptr;
         }
-        isTextureSamplingBehind =
-                postProcessEffect && postProcessTarget == layer_state_t::SampleTarget::Behind;
     }
+
+    auto isRegionGlassWithEmptyBlur = [&]() -> bool {
+        if (!blurRegions.empty() || !postProcessUniforms || postProcessUniforms->size() < sizeof(float)) {
+            return false;
+        }
+        float magic = 0.0f;
+        std::memcpy(&magic, postProcessUniforms->data(), sizeof(float));
+        return magic == 170184.0f;
+    };
+    const bool activePostProcess = postProcessEffect != nullptr && !isRegionGlassWithEmptyBlur();
+    isTextureSamplingBehind =
+            activePostProcess && postProcessTarget == layer_state_t::SampleTarget::Behind;
 
     forceClientComposition = shadowSettings.length > 0 || stretchEffect.hasEffect() ||
             edgeExtensionEffect.hasEffect() || borderSettings.strokeWidth > 0 ||
             !boxShadowSettings.boxShadows.empty() || hasSmpte2094_50 ||
-            postProcessEffect != nullptr || renderCommandBuffer != nullptr;
+            activePostProcess || renderCommandBuffer != nullptr;
 }
 
 char LayerSnapshot::classifyCompositionForDebug(
